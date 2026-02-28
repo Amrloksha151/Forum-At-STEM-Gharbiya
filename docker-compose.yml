@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  db:
+    image: bitnami/postgresql:15
+    volumes:
+      - postgres_data:/bitnami/postgresql
+    environment:
+      - POSTGRESQL_USERNAME=${DISCOURSE_DB_USER:-discourse}
+      - POSTGRESQL_PASSWORD=${DISCOURSE_DB_PASSWORD:-your_secure_db_password}
+      - POSTGRESQL_DATABASE=${DISCOURSE_DB_NAME:-discourse}
+
+  redis:
+    image: bitnami/redis:7.2
+    volumes:
+      - redis_data:/bitnami/redis
+    environment:
+      - ALLOW_EMPTY_PASSWORD=yes
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - discourse_data:/bitnami/discourse
+    environment:
+      - DISCOURSE_HOSTNAME=${DISCOURSE_HOSTNAME:-forum.stemgharbiya.edu.eg}
+      - DISCOURSE_SITE_NAME=${DISCOURSE_SITE_NAME:-STEM Gharbiya Forum}
+      - DISCOURSE_SITE_DESCRIPTION=${DISCOURSE_SITE_DESCRIPTION:-A forum for STEM learners in Gharbiya}
+      - DISCOURSE_SITE_LOGO_URL=${DISCOURSE_SITE_LOGO_URL:-https://example.com/logo.png}
+      - DISCOURSE_SITE_SMALL_LOGO_URL=${DISCOURSE_SITE_SMALL_LOGO_URL:-https://example.com/logo_small.png}
+      - DISCOURSE_SITE_FAVICON_URL=${DISCOURSE_SITE_FAVICON_URL:-https://example.com/favicon.ico}
+      - DISCOURSE_DEVELOPER_EMAILS=${DISCOURSE_DEVELOPER_EMAILS:-admin@stemgharbiya.edu.eg}
+      - DISCOURSE_DATABASE_HOST=db
+      - DISCOURSE_DATABASE_USER=${DISCOURSE_DB_USER:-discourse}
+      - DISCOURSE_DATABASE_PASSWORD=${DISCOURSE_DB_PASSWORD:-your_secure_db_password}
+      - DISCOURSE_DATABASE_NAME=${DISCOURSE_DB_NAME:-discourse}
+      - DISCOURSE_REDIS_HOST=redis
+      - DISCOURSE_SMTP_HOST=${DISCOURSE_SMTP_ADDRESS:-smtp.example.com}
+      - DISCOURSE_SMTP_PORT=${DISCOURSE_SMTP_PORT:-587}
+      - DISCOURSE_SMTP_USER=${DISCOURSE_SMTP_USER_NAME:-smtp_user@example.com}
+      - DISCOURSE_SMTP_PASSWORD=${DISCOURSE_SMTP_PASSWORD:-smtp_password}
+      - DISCOURSE_SMTP_PROTOCOL=${DISCOURSE_SMTP_ENABLE_START_TLS:+tls}
+      - DISCOURSE_NOTIFICATION_EMAIL=${DISCOURSE_NOTIFICATION_EMAIL:-noreply@stemgharbiya.edu.eg}
+      - DISCOURSE_SECRET_TOKEN=${DISCOURSE_SECRET_TOKEN:-your_generated_secret_token}
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: always
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-your_cloudflare_tunnel_token_here}
+    depends_on:
+      - app
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  discourse_data:
+    driver: local
